@@ -4752,7 +4752,7 @@ Portal rasmi : jtksm.mohr.gov.my
           tarikhPendaftaran: rekod.tarikhDaftar ? rekod.tarikhDaftar.split(" ")[0] : formatTarikhMY(todayIso),
           pegawaiPenyiasat: namaPegawaiSemasa,
           tarikhSiasatan: rekod.tarikhTindakan || todayIso,
-          disahkanOleh: "Mohd Faizal bin Mohammad",
+          disahkanOleh: "MOHD FAIZAL BIN MOHAMMAD",
           tarikhPengesahan: rekod.tarikhTindakan || todayIso,
           jawatanPengesah: "Ketua Pejabat Tenaga Kerja Kluang"
         };
@@ -5207,10 +5207,10 @@ Portal rasmi : jtksm.mohr.gov.my
                       spellcheck="false"
                       style="outline: none; padding: 3px 6px; margin-left: -6px; border-radius: 5px; transition: background-color 0.2s, box-shadow 0.2s; cursor: text;"
                       onfocus="this.style.backgroundColor='#eff6ff'; this.style.boxShadow='inset 0 0 0 1px #3b82f6';"
-                      onblur="this.style.backgroundColor='transparent'; this.style.boxShadow='none'; simpanInlineMetaKes('disahkanOleh', this);"
+                      onblur="this.style.backgroundColor='transparent'; this.style.boxShadow='none'; this.textContent = (this.textContent.trim() || '-').toUpperCase(); simpanInlineMetaKes('disahkanOleh', this);"
                       oninput="simpanInlineMetaKes('disahkanOleh', this);"
                       title="Klik untuk edit Disahkan oleh"
-                    >${mk.disahkanOleh || "-"}</div>
+                    >${(mk.disahkanOleh || "-").toUpperCase()}</div>
                     <div class="kes-meta-lbl">Tarikh Pengesahan</div>
                     <div
                       class="kes-meta-val"
@@ -6003,7 +6003,9 @@ Portal rasmi : jtksm.mohr.gov.my
     function simpanInlineMetaKes(field, el) {
       const rekod = senaraiAduanDidaftarkan[indexLaporanSemasa];
       if (!rekod || !rekod.metaKes) return;
-      const val = el.textContent.trim();
+      const val = field === "disahkanOleh"
+        ? el.textContent.trim().toUpperCase()
+        : el.textContent.trim();
       rekod.metaKes[field] = val;
       localStorage.setItem("myAduan_senarai", JSON.stringify(senaraiAduanDidaftarkan));
     }
