@@ -3120,7 +3120,7 @@ Portal rasmi : jtksm.mohr.gov.my
 
   <!-- MODAL TAMBAH CADANGAN SIASATAN -->
   <div class="modal-backdrop" id="modalCadanganKes">
-    <div class="modal-dialog" style="max-width: 620px;">
+    <div class="modal-dialog" style="max-width: 740px;">
       <div class="modal-header">📌 Tambah Cadangan Siasatan</div>
 
       <!-- SENARAI PILIHAN BERGANDA CADANGAN STANDARD + SUSUNAN DRAG -->
@@ -3157,7 +3157,7 @@ Portal rasmi : jtksm.mohr.gov.my
 
         <div
           id="senaraiPilihanCadangan"
-          style="max-height: 290px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; padding: 6px;"
+          style="max-height: 56vh; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; padding: 8px;"
         ></div>
       </div>
 
@@ -8791,8 +8791,8 @@ Portal rasmi : jtksm.mohr.gov.my
       indeksCadanganDipilih.clear();
       togolInputCadanganTersuai(false);
       kemaskiniBadgeCadanganDipilih();
-      renderSenaraiPilihanCadangan();
       document.getElementById("modalCadanganKes").style.display = "flex";
+      renderSenaraiPilihanCadangan();
     }
 
     function kemaskiniBadgeCadanganDipilih() {
@@ -8872,9 +8872,11 @@ Portal rasmi : jtksm.mohr.gov.my
         `;
       }).join("");
 
-      box.querySelectorAll("textarea").forEach((ta) => {
-        ta.style.height = "auto";
-        ta.style.height = ta.scrollHeight + "px";
+      requestAnimationFrame(() => {
+        box.querySelectorAll("textarea").forEach((ta) => {
+          ta.style.height = "auto";
+          ta.style.height = Math.max(38, ta.scrollHeight + 2) + "px";
+        });
       });
     }
 
@@ -9194,10 +9196,15 @@ Portal rasmi : jtksm.mohr.gov.my
           onmouseup="this.parentElement.removeAttribute('draggable')"
           title="Heret atas/bawah untuk susun keutamaan"
         >⋮⋮</span>
-        <input type="text" class="form-control input-pmk-perkara" style="padding: 6px 10px; font-size: 12.5px;" placeholder="Contoh: Gagal membayar kadar upah kerja lebih masa (OT) kepada pekerja" value="${nilai.replace(/"/g, "&quot;")}" />
-        <button type="button" class="btn-sm-del" style="padding: 6px 9px;" onclick="this.parentElement.remove()" title="Hapus">🗑️</button>
+        <textarea rows="1" spellcheck="false" class="form-control input-pmk-perkara" style="padding: 6px 10px; font-size: 12.5px; line-height: 1.4; resize: none; overflow: hidden; min-height: 34px; background: #ffffff;" oninput="this.style.height='auto'; this.style.height=Math.max(34, this.scrollHeight + 2)+'px';" placeholder="Contoh: Gagal membayar kadar upah kerja lebih masa (OT) kepada pekerja">${nilai}</textarea>
+        <button type="button" class="btn-sm-del" style="padding: 6px 9px; flex-shrink: 0;" onclick="this.parentElement.remove()" title="Hapus">🗑️</button>
       `;
       container.appendChild(row);
+      const ta = row.querySelector("textarea");
+      if (ta) {
+        ta.style.height = "auto";
+        ta.style.height = Math.max(34, ta.scrollHeight + 2) + "px";
+      }
     }
 
     function tambahBarisPmkDokumen(nilai = "", checked = true, ikutBilPekerja = true) {
@@ -9220,14 +9227,19 @@ Portal rasmi : jtksm.mohr.gov.my
           title="Heret atas/bawah untuk susun keutamaan"
         >⋮⋮</span>
         <input type="checkbox" class="chk-pmk-dokumen" ${checked ? "checked" : ""} style="width: 15px; height: 15px; cursor: pointer; accent-color: #2563eb; flex-shrink: 0;" title="Sertakan dalam surat" />
-        <input type="text" class="form-control input-pmk-dokumen" style="padding: 6px 10px; font-size: 12.5px;" value="${nilai.replace(/"/g, "&quot;")}" />
-        <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; padding: 4px 8px; border-radius: 6px; border: 1px solid ${ikutBilPekerja ? "#93c5fd" : "#cbd5e1"}; background: ${ikutBilPekerja ? "#eff6ff" : "#f1f5f9"}; color: ${ikutBilPekerja ? "#1d4ed8" : "#64748b"}; cursor: pointer; user-select: none;" title="Tandakan jika dokumen ini perlu disediakan mengikut bilangan pekerja sampel">
+        <textarea rows="1" spellcheck="false" class="form-control input-pmk-dokumen" style="padding: 6px 10px; font-size: 12.5px; line-height: 1.4; resize: none; overflow: hidden; min-height: 34px; background: #ffffff;" oninput="this.style.height='auto'; this.style.height=Math.max(34, this.scrollHeight + 2)+'px';">${nilai}</textarea>
+        <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; padding: 4px 8px; border-radius: 6px; border: 1px solid ${ikutBilPekerja ? "#93c5fd" : "#cbd5e1"}; background: ${ikutBilPekerja ? "#eff6ff" : "#f1f5f9"}; color: ${ikutBilPekerja ? "#1d4ed8" : "#64748b"}; cursor: pointer; user-select: none; flex-shrink: 0;" title="Tandakan jika dokumen ini perlu disediakan mengikut bilangan pekerja sampel">
           <input type="checkbox" class="chk-pmk-ikut-pekerja" ${ikutBilPekerja ? "checked" : ""} onchange="this.parentElement.style.borderColor = this.checked ? '#93c5fd' : '#cbd5e1'; this.parentElement.style.background = this.checked ? '#eff6ff' : '#f1f5f9'; this.parentElement.style.color = this.checked ? '#1d4ed8' : '#64748b';" style="width: 13px; height: 13px; accent-color: #2563eb; cursor: pointer;" />
           👥 Pekerja
         </label>
-        <button type="button" class="btn-sm-del" style="padding: 6px 9px;" onclick="this.parentElement.remove()" title="Hapus">🗑️</button>
+        <button type="button" class="btn-sm-del" style="padding: 6px 9px; flex-shrink: 0;" onclick="this.parentElement.remove()" title="Hapus">🗑️</button>
       `;
       container.appendChild(row);
+      const ta = row.querySelector("textarea");
+      if (ta) {
+        ta.style.height = "auto";
+        ta.style.height = Math.max(34, ta.scrollHeight + 2) + "px";
+      }
     }
 
     function formatJulatNomborPerkara4(senaraiIndeks) {
@@ -9637,6 +9649,17 @@ Portal rasmi : jtksm.mohr.gov.my
       }
 
       document.getElementById("modalTindakanPengurusan").style.display = "flex";
+      if (jenisTindakan === "Notis Pematuhan") {
+        renderSenaraiKesalahanNotisPematuhan();
+      }
+      requestAnimationFrame(() => {
+        document.querySelectorAll("#modalTindakanPengurusan textarea").forEach((ta) => {
+          if (ta.rows === 1) {
+            ta.style.height = "auto";
+            ta.style.height = Math.max(34, ta.scrollHeight + 2) + "px";
+          }
+        });
+      });
     }
 
     function binaHtmlSuratPmkAduan(rekod, dataPmk) {
@@ -10019,10 +10042,15 @@ Portal rasmi : jtksm.mohr.gov.my
       row.style.gap = "6px";
       row.style.alignItems = "center";
       row.innerHTML = `
-        <input type="text" class="form-control input-sf-perkara2" style="padding: 5px 9px; font-size: 12px;" placeholder="Nyatakan perkara siasatan..." value="${nilai.replace(/"/g, "&quot;")}" />
-        <button type="button" class="btn-sm-del" style="padding: 5px 8px;" onclick="this.parentElement.remove()" title="Hapus">🗑️</button>
+        <textarea rows="1" spellcheck="false" class="form-control input-sf-perkara2" style="padding: 5px 9px; font-size: 12px; line-height: 1.4; resize: none; overflow: hidden; min-height: 32px; background: #ffffff;" oninput="this.style.height='auto'; this.style.height=Math.max(32, this.scrollHeight + 2)+'px';" placeholder="Nyatakan perkara siasatan...">${nilai}</textarea>
+        <button type="button" class="btn-sm-del" style="padding: 5px 8px; flex-shrink: 0;" onclick="this.parentElement.remove()" title="Hapus">🗑️</button>
       `;
       container.appendChild(row);
+      const ta = row.querySelector("textarea");
+      if (ta) {
+        ta.style.height = "auto";
+        ta.style.height = Math.max(32, ta.scrollHeight + 2) + "px";
+      }
     }
 
     function tambahBarisSamanFDokumen(nilai = "", checked = true, ikutBilPekerja = true) {
@@ -10033,15 +10061,20 @@ Portal rasmi : jtksm.mohr.gov.my
       row.style.gap = "8px";
       row.style.alignItems = "center";
       row.innerHTML = `
-        <input type="checkbox" class="chk-sf-dokumen" ${checked ? "checked" : ""} style="width: 15px; height: 15px; cursor: pointer; accent-color: #2563eb;" title="Sertakan dalam Lampiran" />
-        <input type="text" class="form-control input-sf-dokumen" style="padding: 5px 9px; font-size: 12px;" value="${nilai.replace(/"/g, "&quot;")}" />
-        <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; padding: 3px 7px; border-radius: 6px; border: 1px solid ${ikutBilPekerja ? "#93c5fd" : "#cbd5e1"}; background: ${ikutBilPekerja ? "#eff6ff" : "#f1f5f9"}; color: ${ikutBilPekerja ? "#1d4ed8" : "#64748b"}; cursor: pointer; user-select: none;">
+        <input type="checkbox" class="chk-sf-dokumen" ${checked ? "checked" : ""} style="width: 15px; height: 15px; cursor: pointer; accent-color: #2563eb; flex-shrink: 0;" title="Sertakan dalam Lampiran" />
+        <textarea rows="1" spellcheck="false" class="form-control input-sf-dokumen" style="padding: 5px 9px; font-size: 12px; line-height: 1.4; resize: none; overflow: hidden; min-height: 32px; background: #ffffff;" oninput="this.style.height='auto'; this.style.height=Math.max(32, this.scrollHeight + 2)+'px';">${nilai}</textarea>
+        <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; padding: 3px 7px; border-radius: 6px; border: 1px solid ${ikutBilPekerja ? "#93c5fd" : "#cbd5e1"}; background: ${ikutBilPekerja ? "#eff6ff" : "#f1f5f9"}; color: ${ikutBilPekerja ? "#1d4ed8" : "#64748b"}; cursor: pointer; user-select: none; flex-shrink: 0;">
           <input type="checkbox" class="chk-sf-ikut-pekerja" ${ikutBilPekerja ? "checked" : ""} onchange="this.parentElement.style.borderColor = this.checked ? '#93c5fd' : '#cbd5e1'; this.parentElement.style.background = this.checked ? '#eff6ff' : '#f1f5f9'; this.parentElement.style.color = this.checked ? '#1d4ed8' : '#64748b';" style="width: 13px; height: 13px; accent-color: #2563eb; cursor: pointer;" />
           👥 Pekerja
         </label>
-        <button type="button" class="btn-sm-del" style="padding: 5px 8px;" onclick="this.parentElement.remove()" title="Hapus">🗑️</button>
+        <button type="button" class="btn-sm-del" style="padding: 5px 8px; flex-shrink: 0;" onclick="this.parentElement.remove()" title="Hapus">🗑️</button>
       `;
       container.appendChild(row);
+      const ta = row.querySelector("textarea");
+      if (ta) {
+        ta.style.height = "auto";
+        ta.style.height = Math.max(32, ta.scrollHeight + 2) + "px";
+      }
     }
 
     function formatTarikhHaribulanMY(isoDate) {
@@ -10687,8 +10720,10 @@ Portal rasmi : jtksm.mohr.gov.my
           .join("");
       }
 
-      boxA.querySelectorAll(".textarea-np-item").forEach((ta) => autoResizeTextareaNp(ta));
-      boxB.querySelectorAll(".textarea-np-item").forEach((ta) => autoResizeTextareaNp(ta));
+      requestAnimationFrame(() => {
+        boxA.querySelectorAll(".textarea-np-item").forEach((ta) => autoResizeTextareaNp(ta));
+        boxB.querySelectorAll(".textarea-np-item").forEach((ta) => autoResizeTextareaNp(ta));
+      });
 
       renderCheckboxTunggakanNotisPematuhan();
     }
@@ -10707,16 +10742,15 @@ Portal rasmi : jtksm.mohr.gov.my
         .map((teks, idx) => {
           const nombor = idx + 1;
           const isChecked = indeksTunggakanNpDipilih.has(nombor);
-          const ringkas = teks.length > 42 ? teks.slice(0, 42) + "..." : teks;
           return `
-            <label style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; border: 1px solid ${isChecked ? "#2563eb" : "#cbd5e1"}; background: ${isChecked ? "#dbeafe" : "#ffffff"}; cursor: pointer; font-size: 11.5px;">
+            <label style="display: flex; align-items: flex-start; gap: 7px; width: 100%; padding: 6px 9px; border-radius: 6px; border: 1px solid ${isChecked ? "#2563eb" : "#cbd5e1"}; background: ${isChecked ? "#dbeafe" : "#ffffff"}; cursor: pointer; font-size: 12px; line-height: 1.4;">
               <input
                 type="checkbox"
                 ${isChecked ? "checked" : ""}
                 onchange="togolTunggakanNp(${nombor}, this.checked)"
-                style="width: 14px; height: 14px; accent-color: #2563eb;"
+                style="width: 14px; height: 14px; margin-top: 2px; flex-shrink: 0; accent-color: #2563eb;"
               />
-              <span><strong>${nombor})</strong> ${ringkas}</span>
+              <span><strong>${nombor})</strong> ${teks}</span>
             </label>
           `;
         })
