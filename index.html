@@ -12455,12 +12455,18 @@ Portal rasmi : jtksm.mohr.gov.my
                   `;
                 }
 
+                const keteranganBersih = (item.keterangan || "").trim();
+                const tajukAduanDenganKeterangan =
+                  keteranganBersih && keteranganBersih !== "-" && !isTelekerja
+                    ? `${item.jenis} (${keteranganBersih})`
+                    : item.jenis;
+
                 return `
                   <div style="margin-bottom: 12px;">
                     <table style="margin-left: 34px; width: calc(100% - 34px); border-collapse: collapse; font-size: 10.5pt; margin-bottom: 4px;">
                       <tr>
                         <td style="width: 34px; font-weight: bold; vertical-align: top; padding: 0;">${kodUtama}</td>
-                        <td style="font-weight: bold; vertical-align: top; padding: 0; text-align: justify;">${item.jenis}</td>
+                        <td style="font-weight: bold; vertical-align: top; padding: 0; text-align: justify;">${tajukAduanDenganKeterangan}</td>
                       </tr>
                     </table>
                     <table style="border-collapse: collapse; font-size: 10.5pt; margin-left: 68px; width: calc(100% - 68px);">
