@@ -845,14 +845,37 @@
       width: 210mm;
       min-height: 297mm;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-      margin-bottom: 24px;
+      margin-bottom: 28px;
       color: #000000;
+      position: relative;
+      box-sizing: border-box;
     }
 
     .helaian-a4-berasingan:last-child {
       margin-bottom: 0;
     }
 
+    .preview-a4-pages-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      padding-bottom: 24px;
+    }
+
+    .preview-a4-sheet {
+      background: #ffffff;
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      color: #000000;
+    }
+    
     .saman-borang-f-page,
     .saman-borang-f-page * {
       font-family: "Times New Roman", Times, serif !important;
@@ -4430,9 +4453,134 @@ Portal rasmi : jtksm.mohr.gov.my
       document.getElementById("btnPreviewSelesai").style.display = "inline-block";
       document.getElementById("btnPreviewTutup").style.display = "none";
 
-      document.getElementById("previewKandunganBorangAduan").innerHTML = htmlBorang;
       document.getElementById("printAreaBorangAduan").innerHTML = htmlBorang;
       document.getElementById("modalPreviewBorangAduan").style.display = "flex";
+      paparDenganHelaianA4Preview(htmlBorang);
+    }
+
+    function paparDenganHelaianA4Preview(htmlDokumen) {
+      const container = document.getElementById("previewKandunganBorangAduan");
+      if (!container) return;
+
+      container.innerHTML = htmlDokumen;
+
+      // Jika dokumen memang sudah dibina dengan helaian A4 berasingan (seperti Saman Borang F)
+      if (container.querySelectorAll(".helaian-a4-berasingan").length > 0) {
+        return;
+      }
+
+      const rootDok = container.querySelector(".kertas-borang-aduan");
+      if (!rootDok) return;
+
+      // Ukur tinggi sebenar 297mm dalam piksel pada skrin pengguna
+      const ruler = document.createElement("div");
+      ruler.style.width = "210mm";
+      ruler.style.height = "297mm";
+      ruler.style.position = "absolute";
+      ruler.style.visibility = "hidden";
+      ruler.style.pointerEvents = "none";
+      document.body.appendChild(ruler);
+      const tinggiA4Px = ruler.offsetHeight || 1122;
+      document.body.removeChild(ruler);
+
+      // Jidar asal setiap jenis dokumen (0cm kiri/kanan bagi dokumen yang sudah mempunyai pembalut dalaman sendiri)
+      let padAtas = "1.2cm";
+      let padBawah = "1.2cm";
+      let padKiri = "1.5cm";
+      let padKanan = "1.5cm";
+
+      if (rootDok.classList.contains("laporan-siasatan-print")) {
+        padAtas = "0.75cm";
+        padBawah = "2cm";
+        padKiri = "0cm";
+        padKanan = "0cm";
+      } else if (rootDok.classList.contains("pmk-aduan-print")) {
+        padAtas = "1.25cm";
+        padBawah = "2cm";
+        padKiri = "0cm";
+        padKanan = "0cm";
+      } else if (rootDok.classList.contains("notis-pematuhan-print")) {
+        padAtas = "1.2cm";
+        padBawah = "1.2cm";
+        padKiri = "1.5cm";
+        padKanan = "1.5cm";
+      }
+
+      const stackWrap = document.createElement("div");
+      stackWrap.className = "preview-a4-pages-stack";
+
+      const binaHelaianBaru = (nomborHalaman) => {
+        const sheet = document.createElement("div");
+        sheet.className = "preview-a4-sheet";
+        sheet.style.paddingTop = nomborHalaman === 1 ? padAtas : "2cm";
+        sheet.style.paddingBottom = padBawah;
+        sheet.style.paddingLeft = padKiri;
+        sheet.style.paddingRight = padKanan;
+
+        const inner = rootDok.cloneNode(false);
+        inner.style.width = "100%";
+        inner.style.minHeight = "auto";
+        inner.style.boxShadow = "none";
+        inner.style.margin = "0";
+        inner.style.padding = "0";
+        inner.style.background = "transparent";
+
+        sheet.appendChild(inner);
+        return { sheet, inner };
+      };
+
+      // Kumpulkan blok kandungan sambil mengekalkan kelas & padding asal (ls-content-wrap / pmk-content-wrap)
+      const senaraiUnit = [];
+      Array.from(rootDok.children).forEach((anak) => {
+        if (
+          anak.classList.contains("ls-content-wrap") ||
+          anak.classList.contains("pmk-content-wrap")
+        ) {
+          const anakList = Array.from(anak.children);
+          for (let i = 0; i < anakList.length; i++) {
+            const cucu = anakList[i];
+            const teksTrim = (cucu.textContent || "").trim();
+            // Jika tajuk utama seksyen (contoh: 2.0 ADUAN-ADUAN YANG DITERIMA), gabungkan bersama item pertamanya supaya tidak tertinggal sendirian di bawah muka surat
+            const isTajukSeksyen =
+              /^\d+\.0\s+/.test(teksTrim) &&
+              cucu.tagName === "DIV" &&
+              i + 1 < anakList.length;
+
+            const pembalut = anak.cloneNode(false);
+            pembalut.style.paddingTop = "0";
+            pembalut.style.paddingBottom = "0";
+            pembalut.appendChild(cucu.cloneNode(true));
+
+            if (isTajukSeksyen) {
+              pembalut.appendChild(anakList[i + 1].cloneNode(true));
+              i++;
+            }
+            senaraiUnit.push(pembalut);
+          }
+        } else {
+          senaraiUnit.push(anak.cloneNode(true));
+        }
+      });
+
+      container.innerHTML = "";
+      container.appendChild(stackWrap);
+
+      let halamanSemasa = 1;
+      let { sheet: sheetAktif, inner: innerAktif } = binaHelaianBaru(halamanSemasa);
+      stackWrap.appendChild(sheetAktif);
+
+      senaraiUnit.forEach((unit) => {
+        innerAktif.appendChild(unit);
+        if (sheetAktif.scrollHeight > tinggiA4Px + 2 && innerAktif.children.length > 1) {
+          innerAktif.removeChild(unit);
+          halamanSemasa++;
+          const baru = binaHelaianBaru(halamanSemasa);
+          sheetAktif = baru.sheet;
+          innerAktif = baru.inner;
+          stackWrap.appendChild(sheetAktif);
+          innerAktif.appendChild(unit);
+        }
+      });
     }
 
     function tutupPreviewBorangAduan() {
@@ -10621,9 +10769,9 @@ Portal rasmi : jtksm.mohr.gov.my
       if (btnWord) btnWord.style.display = "inline-block";
       if (btnCetak) btnCetak.textContent = "🖨️ Cetak Surat";
 
-      document.getElementById("previewKandunganBorangAduan").innerHTML = htmlDokumen;
       document.getElementById("printAreaBorangAduan").innerHTML = htmlDokumen;
       document.getElementById("modalPreviewBorangAduan").style.display = "flex";
+      paparDenganHelaianA4Preview(htmlDokumen);
     }
 
     function kemaskiniTindakanDariPreview() {
@@ -12834,14 +12982,16 @@ Portal rasmi : jtksm.mohr.gov.my
       if (btnWord) btnWord.style.display = "inline-block";
       if (btnCetak) btnCetak.textContent = "🖨️ Cetak Laporan";
 
-      document.getElementById("previewKandunganBorangAduan").innerHTML = htmlLaporanWord;
       document.getElementById("printAreaBorangAduan").innerHTML = htmlLaporanWord;
       document.getElementById("modalPreviewBorangAduan").style.display = "flex";
+      paparDenganHelaianA4Preview(htmlLaporanWord);
     }
 
     function muatTurunWordLaporanSiasatan() {
       const rekod = senaraiAduanDidaftarkan[indexLaporanSemasa];
-      const elKandungan = document.getElementById("previewKandunganBorangAduan");
+      const elKandungan =
+        document.getElementById("printAreaBorangAduan") ||
+        document.getElementById("previewKandunganBorangAduan");
       if (!elKandungan) return;
 
       const namaFail = rekod
@@ -12920,9 +13070,9 @@ Portal rasmi : jtksm.mohr.gov.my
       document.getElementById("btnPreviewSelesai").style.display = "none";
       document.getElementById("btnPreviewTutup").style.display = "inline-block";
 
-      document.getElementById("previewKandunganBorangAduan").innerHTML = rekod.htmlBorang;
       document.getElementById("printAreaBorangAduan").innerHTML = rekod.htmlBorang;
       document.getElementById("modalPreviewBorangAduan").style.display = "flex";
+      paparDenganHelaianA4Preview(rekod.htmlBorang);
     }
 
     function kemaskiniRekodDariSenarai() {
@@ -13385,9 +13535,9 @@ Portal rasmi : jtksm.mohr.gov.my
       document.getElementById("btnPreviewSelesai").style.display = "inline-block";
       document.getElementById("btnPreviewTutup").style.display = "none";
 
-      document.getElementById("previewKandunganBorangAduan").innerHTML = htmlBorang;
       document.getElementById("printAreaBorangAduan").innerHTML = htmlBorang;
       document.getElementById("modalPreviewBorangAduan").style.display = "flex";
+      paparDenganHelaianA4Preview(htmlBorang);
     }
 
     function janaNoRujukanUnik(prefix, tahun) {
