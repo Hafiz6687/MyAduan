@@ -4633,27 +4633,6 @@ Portal rasmi : jtksm.mohr.gov.my
           }
         }
 
-        // 4. Jika jadual berbilang baris (seperti jadual 1.2, 1.4, 1.5, atau senarai perkara/dokumen)
-        if (el.tagName === "TABLE") {
-          const trList = Array.from(el.querySelectorAll(":scope > tbody > tr, :scope > tr"));
-          if (trList.length > 1) {
-            trList.forEach((tr, idx) => {
-              const isLast = idx === trList.length - 1;
-              const hasHeader = !!tr.querySelector("th");
-              const tblKlon = el.cloneNode(false);
-              tblKlon.style.marginBottom = isLast ? el.style.marginBottom || "0" : "0";
-              const tbody = document.createElement("tbody");
-              tbody.appendChild(tr.cloneNode(true));
-              tblKlon.appendChild(tbody);
-              hasilAtom.push({
-                el: bungkusJikaPerlu(tblKlon),
-                keepWithNext: hasHeader && !isLast
-              });
-            });
-            return hasilAtom;
-          }
-        }
-
         // 5. Kenal pasti tajuk seksyen / sub-tajuk / frasa pengenalan yang berakhir dengan ":" supaya tidak terpisah daripada isi di bawahnya
         const isTajukAtauPengenalan =
           el.tagName === "DIV" &&
