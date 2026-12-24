@@ -4483,7 +4483,7 @@ Portal rasmi : jtksm.mohr.gov.my
       const tinggiA4Px = ruler.offsetHeight || 1122;
       document.body.removeChild(ruler);
 
-      // Jidar asal setiap jenis dokumen (0cm kiri/kanan bagi dokumen yang sudah mempunyai pembalut dalaman sendiri)
+      // Jidar asal tepat (0cm kiri/kanan pada helaian luar bagi dokumen yang mempunyai pembalut dalaman sendiri)
       let padAtas = "1.2cm";
       let padBawah = "1.2cm";
       let padKiri = "1.5cm";
@@ -4529,38 +4529,177 @@ Portal rasmi : jtksm.mohr.gov.my
         return { sheet, inner };
       };
 
-      // Kumpulkan blok kandungan sambil mengekalkan kelas & padding asal (ls-content-wrap / pmk-content-wrap)
-      const senaraiUnit = [];
+      // Pecahkan blok besar kepada atom aliran halus sambil menandakan elemen yang mesti bersambung dengan elemen berikutnya (keepWithNext)
+      const ekstrakAtomAliran = (el, pembalutTemplate) => {
+        const hasilAtom = [];
+        const bungkusJikaPerlu = (node) => {
+          if (!pembalutTemplate) return node;
+          const wrap = pembalutTemplate.cloneNode(false);
+          wrap.style.paddingTop = "0";
+          wrap.style.paddingBottom = "0";
+          wrap.appendChild(node);
+          return wrap;
+        };
+
+        const teksTrim = (el.textContent || "").trim();
+        const isAvoidBreak =
+          el.style &&
+          (el.style.pageBreakInside === "avoid" || el.style.breakInside === "avoid");
+
+        // 1. Jika blok memang dikunci (contoh: blok tandatangan penutup), kekalkan sebagai satu unit
+        if (isAvoidBreak) {
+          hasilAtom.push({ el: bungkusJikaPerlu(el.cloneNode(true)), keepWithNext: false });
+          return hasilAtom;
+        }
+
+        // 2. Jika blok item aduan dalam 2.0 (mempunyai jadual tajuk 2.X + jadual sub-butiran 2.X.Y)
+        if (
+          el.tagName === "DIV" &&
+          el.children.length === 2 &&
+          el.children[0].tagName === "TABLE" &&
+          el.children[1].tagName === "TABLE"
+        ) {
+          const tblTajuk = el.children[0].cloneNode(true);
+          tblTajuk.style.marginBottom = "4px";
+          hasilAtom.push({ el: bungkusJikaPerlu(tblTajuk), keepWithNext: true });
+
+          const tblSub = el.children[1];
+          const trSubList = Array.from(tblSub.querySelectorAll(":scope > tbody > tr, :scope > tr"));
+          trSubList.forEach((tr, trIdx) => {
+            const isLastTr = trIdx === trSubList.length - 1;
+            const tdKandungan = tr.children[1];
+            const perengganDalam = tdKandungan
+              ? Array.from(tdKandungan.children).filter((c) => c.tagName === "DIV")
+              : [];
+
+            // Jika satu sub-butiran (cth: 2.1.1) mempunyai berbilang perenggan, pecahkan mengikut perenggan supaya boleh mengalir merentas muka surat
+            if (perengganDalam.length > 1) {
+              perengganDalam.forEach((pDiv, pIdx) => {
+                const isLastP = pIdx === perengganDalam.length - 1;
+                const tblBaris = tblSub.cloneNode(false);
+                tblBaris.style.marginBottom = isLastTr && isLastP ? "12px" : "0";
+                const tbody = document.createElement("tbody");
+                const trKlon = tr.cloneNode(false);
+
+                const tdNumKlon = tr.children[0].cloneNode(true);
+                if (pIdx > 0) tdNumKlon.innerHTML = "&nbsp;";
+
+                const tdBodyKlon = tdKandungan.cloneNode(false);
+                const pKlon = pDiv.cloneNode(true);
+                if (isLastP) pKlon.style.marginBottom = "0";
+                tdBodyKlon.appendChild(pKlon);
+
+                trKlon.appendChild(tdNumKlon);
+                trKlon.appendChild(tdBodyKlon);
+                tbody.appendChild(trKlon);
+                tblBaris.appendChild(tbody);
+
+                hasilAtom.push({ el: bungkusJikaPerlu(tblBaris), keepWithNext: false });
+              });
+            } else {
+              const tblBaris = tblSub.cloneNode(false);
+              tblBaris.style.marginBottom = isLastTr ? "12px" : "0";
+              const tbody = document.createElement("tbody");
+              tbody.appendChild(tr.cloneNode(true));
+              tblBaris.appendChild(tbody);
+              hasilAtom.push({ el: bungkusJikaPerlu(tblBaris), keepWithNext: false });
+            }
+          });
+          return hasilAtom;
+        }
+
+        // 3. Jika pembalut contenteditable (seperti 3.0, 4.0, 5.0) yang mengandungi jadual berbilang baris
+        if (
+          el.tagName === "DIV" &&
+          el.children.length === 1 &&
+          el.children[0].tagName === "TABLE"
+        ) {
+          const tblDalam = el.children[0];
+          const trList = Array.from(tblDalam.querySelectorAll(":scope > tbody > tr, :scope > tr"));
+          if (trList.length > 1) {
+            trList.forEach((tr, idx) => {
+              const isLast = idx === trList.length - 1;
+              const wrapKlon = el.cloneNode(false);
+              wrapKlon.style.marginBottom = isLast ? el.style.marginBottom || "14px" : "0";
+              const tblKlon = tblDalam.cloneNode(false);
+              tblKlon.style.marginBottom = "0";
+              const tbody = document.createElement("tbody");
+              tbody.appendChild(tr.cloneNode(true));
+              tblKlon.appendChild(tbody);
+              wrapKlon.appendChild(tblKlon);
+              hasilAtom.push({ el: bungkusJikaPerlu(wrapKlon), keepWithNext: false });
+            });
+            return hasilAtom;
+          }
+        }
+
+        // 4. Jika jadual berbilang baris (seperti jadual 1.2, 1.4, 1.5, atau senarai perkara/dokumen)
+        if (el.tagName === "TABLE") {
+          const trList = Array.from(el.querySelectorAll(":scope > tbody > tr, :scope > tr"));
+          if (trList.length > 1) {
+            trList.forEach((tr, idx) => {
+              const isLast = idx === trList.length - 1;
+              const hasHeader = !!tr.querySelector("th");
+              const tblKlon = el.cloneNode(false);
+              tblKlon.style.marginBottom = isLast ? el.style.marginBottom || "0" : "0";
+              const tbody = document.createElement("tbody");
+              tbody.appendChild(tr.cloneNode(true));
+              tblKlon.appendChild(tbody);
+              hasilAtom.push({
+                el: bungkusJikaPerlu(tblKlon),
+                keepWithNext: hasHeader && !isLast
+              });
+            });
+            return hasilAtom;
+          }
+        }
+
+        // 5. Kenal pasti tajuk seksyen / sub-tajuk / frasa pengenalan yang berakhir dengan ":" supaya tidak terpisah daripada isi di bawahnya
+        const isTajukAtauPengenalan =
+          el.tagName === "DIV" &&
+          (/^\d+\.0\s+/.test(teksTrim) ||
+            /:\s*$/.test(teksTrim) ||
+            /^Tuan(\/Puan)?,$/i.test(teksTrim) ||
+            (el.style && el.style.fontWeight === "bold" && teksTrim.length < 180));
+
+        hasilAtom.push({
+          el: bungkusJikaPerlu(el.cloneNode(true)),
+          keepWithNext: isTajukAtauPengenalan
+        });
+        return hasilAtom;
+      };
+
+      // Kumpulkan semua atom mengikut urutan dokumen
+      const semuaAtom = [];
       Array.from(rootDok.children).forEach((anak) => {
         if (
           anak.classList.contains("ls-content-wrap") ||
           anak.classList.contains("pmk-content-wrap")
         ) {
-          const anakList = Array.from(anak.children);
-          for (let i = 0; i < anakList.length; i++) {
-            const cucu = anakList[i];
-            const teksTrim = (cucu.textContent || "").trim();
-            // Jika tajuk utama seksyen (contoh: 2.0 ADUAN-ADUAN YANG DITERIMA), gabungkan bersama item pertamanya supaya tidak tertinggal sendirian di bawah muka surat
-            const isTajukSeksyen =
-              /^\d+\.0\s+/.test(teksTrim) &&
-              cucu.tagName === "DIV" &&
-              i + 1 < anakList.length;
-
-            const pembalut = anak.cloneNode(false);
-            pembalut.style.paddingTop = "0";
-            pembalut.style.paddingBottom = "0";
-            pembalut.appendChild(cucu.cloneNode(true));
-
-            if (isTajukSeksyen) {
-              pembalut.appendChild(anakList[i + 1].cloneNode(true));
-              i++;
-            }
-            senaraiUnit.push(pembalut);
-          }
+          Array.from(anak.children).forEach((cucu) => {
+            semuaAtom.push(...ekstrakAtomAliran(cucu, anak));
+          });
         } else {
-          senaraiUnit.push(anak.cloneNode(true));
+          semuaAtom.push(...ekstrakAtomAliran(anak, null));
         }
       });
+
+      // Himpunkan atom yang bertanda keepWithNext bersama atom berikutnya supaya tajuk + baris pertama isi sentiasa bergerak bersama
+      const senaraiUnit = [];
+      for (let i = 0; i < semuaAtom.length; i++) {
+        const kumpulan = [semuaAtom[i].el];
+        while (semuaAtom[i].keepWithNext && i + 1 < semuaAtom.length) {
+          i++;
+          kumpulan.push(semuaAtom[i].el);
+        }
+        if (kumpulan.length === 1) {
+          senaraiUnit.push(kumpulan[0]);
+        } else {
+          const pemegangKumpulan = document.createElement("div");
+          kumpulan.forEach((node) => pemegangKumpulan.appendChild(node));
+          senaraiUnit.push(pemegangKumpulan);
+        }
+      }
 
       container.innerHTML = "";
       container.appendChild(stackWrap);
