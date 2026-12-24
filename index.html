@@ -875,23 +875,7 @@
       box-sizing: border-box;
       color: #000000;
     }
-
-    .preview-a4-page-badge {
-      position: absolute;
-      top: 6px;
-      right: 10px;
-      background: rgba(30, 41, 59, 0.85);
-      color: #ffffff;
-      font-family: system-ui, -apple-system, sans-serif !important;
-      font-size: 11px !important;
-      font-weight: 700;
-      padding: 2px 9px;
-      border-radius: 999px;
-      z-index: 50;
-      pointer-events: none;
-      letter-spacing: 0.02em;
-    }
-
+    
     .saman-borang-f-page,
     .saman-borang-f-page * {
       font-family: "Times New Roman", Times, serif !important;
@@ -4481,16 +4465,7 @@ Portal rasmi : jtksm.mohr.gov.my
       container.innerHTML = htmlDokumen;
 
       // Jika dokumen memang sudah dibina dengan helaian A4 berasingan (seperti Saman Borang F)
-      const helaianSediaAda = container.querySelectorAll(".helaian-a4-berasingan");
-      if (helaianSediaAda.length > 0) {
-        const jumlah = helaianSediaAda.length;
-        helaianSediaAda.forEach((helai, idx) => {
-          helai.style.position = "relative";
-          const lencana = document.createElement("div");
-          lencana.className = "preview-a4-page-badge";
-          lencana.textContent = `Muka Surat ${idx + 1} / ${jumlah}`;
-          helai.appendChild(lencana);
-        });
+      if (container.querySelectorAll(".helaian-a4-berasingan").length > 0) {
         return;
       }
 
@@ -4508,7 +4483,7 @@ Portal rasmi : jtksm.mohr.gov.my
       const tinggiA4Px = ruler.offsetHeight || 1122;
       document.body.removeChild(ruler);
 
-      // Tentukan jidar (padding) atas/bawah mengikut jenis dokumen
+      // Jidar asal setiap jenis dokumen (kekal 100% tanpa perubahan)
       let padAtas = "1.2cm";
       let padBawah = "1.2cm";
       let padKiri = "1.5cm";
@@ -4531,7 +4506,6 @@ Portal rasmi : jtksm.mohr.gov.my
         padKanan = "1.5cm";
       }
 
-      // Bina rangka helaian A4 untuk mengira jumlah muka surat
       const stackWrap = document.createElement("div");
       stackWrap.className = "preview-a4-pages-stack";
 
@@ -4555,37 +4529,39 @@ Portal rasmi : jtksm.mohr.gov.my
         return { sheet, inner };
       };
 
-      // Kumpulkan blok-blok kandungan secara berurutan supaya tidak terpotong di tengah baris
-      const kumpulBlokKandungan = (induk) => {
-        const senaraiBlok = [];
-        Array.from(induk.children).forEach((anak) => {
-          if (
-            anak.classList.contains("ls-content-wrap") ||
-            anak.classList.contains("pmk-content-wrap")
-          ) {
-            const padSub = anak.style.padding || "";
-            Array.from(anak.children).forEach((cucu) => {
-              const klonCucu = cucu.cloneNode(true);
-              if (
-                anak.classList.contains("ls-content-wrap") &&
-                !klonCucu.style.marginLeft
-              ) {
-                klonCucu.style.paddingLeft = "2cm";
-                klonCucu.style.paddingRight = "2cm";
-              } else if (anak.classList.contains("pmk-content-wrap")) {
-                klonCucu.style.paddingLeft = "1.25cm";
-                klonCucu.style.paddingRight = "1.25cm";
-              }
-              senaraiBlok.push(klonCucu);
-            });
-          } else {
-            senaraiBlok.push(anak.cloneNode(true));
-          }
-        });
-        return senaraiBlok;
-      };
+      // Kumpulkan blok kandungan sambil mengekalkan kelas & padding asal (ls-content-wrap / pmk-content-wrap)
+      const senaraiUnit = [];
+      Array.from(rootDok.children).forEach((anak) => {
+        if (
+          anak.classList.contains("ls-content-wrap") ||
+          anak.classList.contains("pmk-content-wrap")
+        ) {
+          const anakList = Array.from(anak.children);
+          for (let i = 0; i < anakList.length; i++) {
+            const cucu = anakList[i];
+            const teksTrim = (cucu.textContent || "").trim();
+            // Jika tajuk utama seksyen (contoh: 2.0 ADUAN-ADUAN YANG DITERIMA), gabungkan bersama item pertamanya supaya tidak tertinggal sendirian di bawah muka surat
+            const isTajukSeksyen =
+              /^\d+\.0\s+/.test(teksTrim) &&
+              cucu.tagName === "DIV" &&
+              i + 1 < anakList.length;
 
-      const semuaBlok = kumpulBlokKandungan(rootDok);
+            const pembalut = anak.cloneNode(false);
+            pembalut.style.paddingTop = "0";
+            pembalut.style.paddingBottom = "0";
+            pembalut.appendChild(cucu.cloneNode(true));
+
+            if (isTajukSeksyen) {
+              pembalut.appendChild(anakList[i + 1].cloneNode(true));
+              i++;
+            }
+            senaraiUnit.push(pembalut);
+          }
+        } else {
+          senaraiUnit.push(anak.cloneNode(true));
+        }
+      });
+
       container.innerHTML = "";
       container.appendChild(stackWrap);
 
@@ -4593,26 +4569,17 @@ Portal rasmi : jtksm.mohr.gov.my
       let { sheet: sheetAktif, inner: innerAktif } = binaHelaianBaru(halamanSemasa);
       stackWrap.appendChild(sheetAktif);
 
-      semuaBlok.forEach((blok) => {
-        innerAktif.appendChild(blok);
+      senaraiUnit.forEach((unit) => {
+        innerAktif.appendChild(unit);
         if (sheetAktif.scrollHeight > tinggiA4Px + 2 && innerAktif.children.length > 1) {
-          innerAktif.removeChild(blok);
+          innerAktif.removeChild(unit);
           halamanSemasa++;
           const baru = binaHelaianBaru(halamanSemasa);
           sheetAktif = baru.sheet;
           innerAktif = baru.inner;
           stackWrap.appendChild(sheetAktif);
-          innerAktif.appendChild(blok);
+          innerAktif.appendChild(unit);
         }
-      });
-
-      const semuaHelaian = stackWrap.querySelectorAll(".preview-a4-sheet");
-      const jumlahHelaian = semuaHelaian.length;
-      semuaHelaian.forEach((sh, idx) => {
-        const lencana = document.createElement("div");
-        lencana.className = "preview-a4-page-badge";
-        lencana.textContent = `Muka Surat ${idx + 1} / ${jumlahHelaian}`;
-        sh.appendChild(lencana);
       });
     }
 
