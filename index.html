@@ -3165,17 +3165,19 @@ Portal rasmi : jtksm.mohr.gov.my
         </div>
 
         <!-- BARIS INPUT RINGKAS BILA KLIK + CADANGAN -->
-        <div id="barisInputCadanganTersuai" style="display: none; gap: 6px; align-items: center; margin-bottom: 8px; padding: 8px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;">
-          <input
-            type="text"
+        <div id="barisInputCadanganTersuai" style="display: none; gap: 6px; align-items: flex-start; margin-bottom: 8px; padding: 8px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;">
+          <textarea
             id="inputCadanganTersuaiBaru"
+            rows="1"
+            spellcheck="false"
             class="form-control"
-            style="padding: 6px 10px; font-size: 12.5px; background: #ffffff;"
+            style="flex: 1; padding: 6px 10px; font-size: 12.5px; line-height: 1.4; resize: none; overflow: hidden; min-height: 36px; background: #ffffff;"
             placeholder="Taip cadangan baharu dan tekan Enter atau ✔..."
-            onkeydown="if(event.key==='Enter'){ event.preventDefault(); tambahCadanganKeSenaraiModal(); }"
-          />
-          <button type="button" class="btn-success" style="padding: 6px 11px; font-size: 12px; white-space: nowrap;" onclick="tambahCadanganKeSenaraiModal()">✔</button>
-          <button type="button" class="btn-cancel" style="padding: 6px 10px; font-size: 12px;" onclick="togolInputCadanganTersuai(false)">✖</button>
+            oninput="this.style.height='auto'; this.style.height=Math.max(36, this.scrollHeight + 2)+'px';"
+            onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); tambahCadanganKeSenaraiModal(); }"
+          ></textarea>
+          <button type="button" class="btn-success" style="padding: 6px 11px; font-size: 12px; white-space: nowrap; flex-shrink: 0;" onclick="tambahCadanganKeSenaraiModal()">✔</button>
+          <button type="button" class="btn-cancel" style="padding: 6px 10px; font-size: 12px; flex-shrink: 0;" onclick="togolInputCadanganTersuai(false)">✖</button>
         </div>
 
         <div
@@ -8893,6 +8895,7 @@ Portal rasmi : jtksm.mohr.gov.my
       baris.style.display = buka ? "flex" : "none";
       if (buka) {
         inp.value = "";
+        inp.style.height = "36px";
         inp.focus();
       }
     }
@@ -9056,6 +9059,28 @@ Portal rasmi : jtksm.mohr.gov.my
     function bukaModalCadanganKes() {
       indeksCadanganDipilih.clear();
       togolInputCadanganTersuai(false);
+
+      const rekod = senaraiAduanDidaftarkan[indexLaporanSemasa];
+      const cadanganKesSemasa = Array.isArray(rekod?.senaraiCadangan)
+        ? rekod.senaraiCadangan.map((t) => (t || "").trim()).filter(Boolean)
+        : [];
+
+      // Selaraskan susunan: letakkan cadangan aktif kes semasa di atas mengikut urutan Attachment 1,
+      // diikuti baki template cadangan lain yang tidak dipilih di bawah.
+      const setKesLower = new Set(cadanganKesSemasa.map((t) => t.toLowerCase()));
+      const bakiTemplate = SENARAI_TEMPLATE_CADANGAN.filter((t) => {
+        const bersih = (t || "").trim();
+        return bersih && !setKesLower.has(bersih.toLowerCase());
+      });
+
+      SENARAI_TEMPLATE_CADANGAN = [...cadanganKesSemasa, ...bakiTemplate];
+      simpanTemplateCadanganStorage();
+
+      // Tandakan (✓) semua cadangan yang memang sudah wujud dalam kes semasa secara automatik
+      cadanganKesSemasa.forEach((_, idx) => {
+        indeksCadanganDipilih.add(idx);
+      });
+
       kemaskiniBadgeCadanganDipilih();
       document.getElementById("modalCadanganKes").style.display = "flex";
       renderSenaraiPilihanCadangan();
@@ -9069,11 +9094,7 @@ Portal rasmi : jtksm.mohr.gov.my
     }
 
     function togolPilihCadangan(idx) {
-      const teks = SENARAI_TEMPLATE_CADANGAN[idx];
-      if (teks === undefined) return;
-
-      const setSediaAda = dapatkanSetTeksSediaAda("cadangan");
-      if (setSediaAda.has(teks.trim().toLowerCase())) return;
+      if (SENARAI_TEMPLATE_CADANGAN[idx] === undefined) return;
 
       if (indeksCadanganDipilih.has(idx)) {
         indeksCadanganDipilih.delete(idx);
@@ -9088,13 +9109,11 @@ Portal rasmi : jtksm.mohr.gov.my
       const box = document.getElementById("senaraiPilihanCadangan");
       if (!box) return;
       aktifkanDragDropCadanganModal(box);
-      const setSediaAda = dapatkanSetTeksSediaAda("cadangan");
 
       box.innerHTML = SENARAI_TEMPLATE_CADANGAN.map((teks, idx) => {
-        const sudahWujud = setSediaAda.has(teks.trim().toLowerCase());
-        const isChecked = sudahWujud || indeksCadanganDipilih.has(idx);
-        const bgRow = sudahWujud ? "#f1f5f9" : isChecked ? "#eff6ff" : "#ffffff";
-        const borderRow = isChecked && !sudahWujud ? "#93c5fd" : "#e2e8f0";
+        const isChecked = indeksCadanganDipilih.has(idx);
+        const bgRow = isChecked ? "#eff6ff" : "#ffffff";
+        const borderRow = isChecked ? "#93c5fd" : "#e2e8f0";
 
         return `
           <div
@@ -9112,20 +9131,18 @@ Portal rasmi : jtksm.mohr.gov.my
             <input
               type="checkbox"
               ${isChecked ? "checked" : ""}
-              ${sudahWujud ? "disabled" : ""}
               onchange="togolPilihCadangan(${idx})"
-              style="width: 15px; height: 15px; cursor: ${sudahWujud ? "not-allowed" : "pointer"}; accent-color: #2563eb; flex-shrink: 0;"
-              title="${sudahWujud ? "Sudah direkodkan dalam laporan kes" : "Tandakan untuk pilih cadangan ini"}"
+              style="width: 15px; height: 15px; cursor: pointer; accent-color: #2563eb; flex-shrink: 0;"
+              title="Tandakan atau nyahpilih cadangan ini"
             />
             <textarea
               rows="1"
               spellcheck="false"
-              ${sudahWujud ? "disabled" : ""}
               class="form-control"
-              style="flex: 1; padding: 6px 10px; font-size: 12.5px; line-height: 1.4; resize: none; overflow: hidden; min-height: 34px; background-color: ${sudahWujud ? "#e2e8f0" : "#ffffff"};"
+              style="flex: 1; padding: 6px 10px; font-size: 12.5px; line-height: 1.4; resize: none; overflow: hidden; min-height: 34px; background-color: #ffffff;"
               oninput="kemaskiniTeksTemplateCadangan(${idx}, this)"
               placeholder="Taip butiran cadangan..."
-              title="${sudahWujud ? "Sudah direkodkan dalam laporan kes" : "Klik untuk edit teks cadangan secara manual"}"
+              title="Klik untuk edit teks cadangan secara manual"
             >${teks}</textarea>
             <button
               type="button"
@@ -9150,23 +9167,22 @@ Portal rasmi : jtksm.mohr.gov.my
       const rekod = senaraiAduanDidaftarkan[indexLaporanSemasa];
       if (!rekod) return;
 
-      if (indeksCadanganDipilih.size === 0) {
-        alert("Sila tandakan (✓) sekurang-kurangnya satu cadangan daripada senarai di atas.");
-        return;
-      }
-
-      if (!Array.isArray(rekod.senaraiCadangan)) rekod.senaraiCadangan = [];
-      const setSediaAda = dapatkanSetTeksSediaAda("cadangan");
+      // Simpan terus mengikut urutan semasa dalam modal (tanpa sebarang sekatan pop-up alert)
+      const senaraiBaru = [];
+      const setUnik = new Set();
 
       Array.from(indeksCadanganDipilih)
         .sort((a, b) => a - b)
         .forEach((idx) => {
           const teks = (SENARAI_TEMPLATE_CADANGAN[idx] || "").trim();
-          if (teks && !setSediaAda.has(teks.toLowerCase())) {
-            rekod.senaraiCadangan.push(teks);
-            setSediaAda.add(teks.toLowerCase());
+          if (teks && !setUnik.has(teks.toLowerCase())) {
+            senaraiBaru.push(teks);
+            setUnik.add(teks.toLowerCase());
           }
         });
+
+      rekod.senaraiCadangan = senaraiBaru;
+      simpanTemplateCadanganStorage();
 
       indeksCadanganDipilih.clear();
       localStorage.setItem("myAduan_senarai", JSON.stringify(senaraiAduanDidaftarkan));
