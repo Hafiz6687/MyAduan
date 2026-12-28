@@ -3023,7 +3023,7 @@ Portal rasmi : jtksm.mohr.gov.my
 
   <!-- MODAL ULASAN TUNTUTAN -->
   <div class="modal-backdrop" id="modalUlasanTuntutan">
-    <div class="modal-dialog" style="max-width: 975px;">
+    <div class="modal-dialog" style="max-width: 650px; min-height: 75vh; display: flex; flex-direction: column;">
       <div class="modal-header">💬 Ulasan Pegawai</div>
       <input type="hidden" id="indexTuntutanUlasan" value="-1" />
       <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 13px;">
@@ -6413,13 +6413,13 @@ Portal rasmi : jtksm.mohr.gov.my
 
     function autoResizeTextareaUlasan(el) {
       if (!el) return;
-      const maxTinggi = 195; // Had tinggi maksimum (+50% daripada 130px) sebelum bar skrol aktif
+      const maxTinggi = 292; // +50% tinggi kotak ulasan berbanding 195px (atau ~2.25x dari 130px)
       el.style.height = "auto";
       if (el.scrollHeight > maxTinggi) {
         el.style.height = maxTinggi + "px";
         el.style.overflowY = "auto";
       } else {
-        el.style.height = Math.max(38, el.scrollHeight) + "px";
+        el.style.height = Math.max(57, el.scrollHeight) + "px";
         el.style.overflowY = "hidden";
       }
     }
@@ -6440,9 +6440,9 @@ Portal rasmi : jtksm.mohr.gov.my
       ta.className = "form-control input-ulasan-dinamik";
       ta.placeholder = "Masukkan ulasan...";
       ta.value = nilaiAwal;
-      ta.style.minHeight = "38px";
-      ta.style.maxHeight = "195px";
-      ta.style.height = "38px";
+      ta.style.minHeight = "57px";
+      ta.style.maxHeight = "292px";
+      ta.style.height = "57px";
       ta.style.resize = "vertical";
       ta.style.overflowY = "auto";
       ta.style.lineHeight = "1.45";
