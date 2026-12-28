@@ -9862,7 +9862,7 @@ Portal rasmi : jtksm.mohr.gov.my
         } else if (Array.isArray(d.senaraiAduan) && d.senaraiAduan.length > 0) {
           d.senaraiAduan.forEach((item) => {
             const teksPerkara = item.keterangan && item.keterangan.trim()
-              ? `${item.jenis} - ${item.keterangan.trim().replace(/\.+$/, "")}`
+              ? `${item.jenis} (${item.keterangan.trim().replace(/\.+$/, "")})`
               : item.jenis;
             tambahBarisMhsAduan(teksPerkara, item.statusAduan || "Tiada pelanggaran dikesan.");
           });
@@ -11507,7 +11507,16 @@ Portal rasmi : jtksm.mohr.gov.my
       const senaraiItem = Array.isArray(dataMhs.senaraiItem) ? dataMhs.senaraiItem : [];
       const itemRowsHTML = senaraiItem
         .map((it, idx) => {
-          const bersihPerkara = (it.perkara || "-").trim().replace(/[;.]+$/, "");
+          let bersihPerkara = (it.perkara || "-").trim().replace(/[;.]+$/, "");
+          // Jika teks perkara masih menggunakan format lama "Jenis - Keterangan", tukar kepada "Jenis (Keterangan)"
+          if (bersihPerkara.includes(" - ") && !/\([^)]+\)$/.test(bersihPerkara)) {
+            const idxSempang = bersihPerkara.indexOf(" - ");
+            const tajukJenis = bersihPerkara.slice(0, idxSempang).trim();
+            const huraianKet = bersihPerkara.slice(idxSempang + 3).trim().replace(/\.+$/, "");
+            if (tajukJenis && huraianKet) {
+              bersihPerkara = `${tajukJenis} (${huraianKet})`;
+            }
+          }
           const bersihStatus = (it.status || "Tiada pelanggaran dikesan.").trim().replace(/[;.]+$/, "");
           const tandaAkhir =
             idx === senaraiItem.length - 1
