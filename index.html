@@ -5497,12 +5497,23 @@ Portal rasmi : jtksm.mohr.gov.my
                       class="kes-meta-val"
                       contenteditable="true"
                       spellcheck="false"
-                      style="margin-bottom: 0; outline: none; padding: 3px 6px; margin-left: -6px; border-radius: 5px; transition: background-color 0.2s, box-shadow 0.2s; cursor: text;"
+                      style="outline: none; padding: 3px 6px; margin-left: -6px; border-radius: 5px; transition: background-color 0.2s, box-shadow 0.2s; cursor: text;"
                       onfocus="this.style.backgroundColor='#eff6ff'; this.style.boxShadow='inset 0 0 0 1px #3b82f6';"
                       onblur="this.style.backgroundColor='transparent'; this.style.boxShadow='none'; simpanInlineMetaKes('jawatanPengesah', this);"
                       oninput="simpanInlineMetaKes('jawatanPengesah', this);"
                       title="Klik untuk edit Jawatan"
                     >${mk.jawatanPengesah || "-"}</div>
+                    <div class="kes-meta-lbl">Tarikh Laporan</div>
+                    <div
+                      class="kes-meta-val"
+                      contenteditable="true"
+                      spellcheck="false"
+                      style="margin-bottom: 0; outline: none; padding: 3px 6px; margin-left: -6px; border-radius: 5px; transition: background-color 0.2s, box-shadow 0.2s; cursor: text;"
+                      onfocus="this.style.backgroundColor='#eff6ff'; this.style.boxShadow='inset 0 0 0 1px #3b82f6';"
+                      onblur="this.style.backgroundColor='transparent'; this.style.boxShadow='none'; simpanInlineMetaKes('tarikhLaporan', this);"
+                      oninput="simpanInlineMetaKes('tarikhLaporan', this);"
+                      title="Klik untuk edit Tarikh Laporan"
+                    >${formatTarikhMY(mk.tarikhLaporan || mk.tarikhSiasatan || todayIso) || "-"}</div>
                   </div>
                 </div>
               </div>
@@ -12857,6 +12868,7 @@ Portal rasmi : jtksm.mohr.gov.my
 
       const namaPegawaiPenyiasat = toTitleCaseNama(mk.pegawaiPenyiasat || "Mohamad Hafiz bin Abu Bakar");
       const tarikhSiasatanPenuh = formatTarikhPenuhMY(mk.tarikhSiasatan);
+      const tarikhLaporanPenuh = formatTarikhPenuhMY(mk.tarikhLaporan || mk.tarikhSiasatan);
       const namaPengesah = mk.disahkanOleh || "Mohd Faizal bin Mohammad";
       const jawatanPengesah = mk.jawatanPengesah || "Ketua Pejabat Tenaga Kerja Kluang";
       const tarikhPengesahanPenuh = mk.tarikhPengesahan ? formatTarikhPenuhMY(mk.tarikhPengesahan) : "";
@@ -13074,7 +13086,7 @@ Portal rasmi : jtksm.mohr.gov.my
               <tr>
                 <td style="padding: 6px 4px;">Tarikh</td>
                 <td style="padding: 6px 4px;">:</td>
-                <td style="padding: 6px 4px;">${tarikhSiasatanPenuh}</td>
+                <td style="padding: 6px 4px;">${tarikhLaporanPenuh}</td>
               </tr>
             </table>
           </div>
